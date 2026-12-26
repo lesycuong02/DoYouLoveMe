@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do you love me?</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #ffe4ec; color: #a3153f; text-align: center;
+    font-family: system-ui, sans-serif; padding: 16px;
+  }
+  h1 { font-size: clamp(2rem, 9vw, 3.5rem); margin: 0 0 32px; }
+  .buttons { display: flex; gap: 24px; align-items: center; justify-content: center; }
+  button {
+    border: 0; border-radius: 999px; padding: 12px 32px; font-size: 20px;
+    color: #fff; cursor: pointer; font-family: inherit;
+  }
+  #yes { background: #c4174a; transition: font-size .2s, padding .2s; }
+  #no  { background: #5f6673; touch-action: none; transition: left .15s, top .15s; z-index: 10; }
+  #love { display: none; }
+  .sticker { font-size: clamp(4rem, 20vw, 6rem); line-height: 1.2; display: inline-block; animation: bounce 1s ease-in-out infinite; }
+  .corner { position: fixed; font-size: 2.5rem; pointer-events: none; animation: wiggle 1.6s ease-in-out infinite; }
+  .fly { position: fixed; pointer-events: none; z-index: 1; animation: fly linear forwards; }
+  #msg { min-height: 1.5em; font-size: 1.1rem; margin: 0 0 16px; }
+  @keyframes bounce { 50% { transform: translateY(-14px) scale(1.08); } }
+  @keyframes wiggle { 0%,100% { transform: rotate(-15deg); } 50% { transform: rotate(15deg) scale(1.2); } }
+  @keyframes fly { to { transform: translateY(-115vh) rotate(360deg); opacity: 0; } }
+</style>
+</head>
+<body>
+  <span class="corner" style="top:16px;left:16px">🌸</span>
+  <span class="corner" style="top:16px;right:16px;animation-delay:.4s">💖</span>
+  <span class="corner" style="bottom:16px;left:16px;animation-delay:.8s">🧸</span>
+  <span class="corner" style="bottom:16px;right:16px;animation-delay:1.2s">🌷</span>
+  <main id="ask">
+    <div class="sticker" id="face">🥺</div>
+    <h1>Do you love me?</h1>
+    <p id="msg"></p>
+    <div class="buttons">
+      <button id="yes">Yes</button>
+      <button id="no" tabindex="-1">No</button>
+    </div>
+  </main>
+  <div id="love"><div class="sticker">🥰</div><h1>I love you too ❤️</h1></div>
+
+<script>
+  const yes = document.getElementById('yes');
+  const no = document.getElementById('no');
+  let size = 20;
+  let count = 0;
+  const faces = ['😢', '😭', '😤', '🥹', '🙏'];
+  const msgs = ['Ơ, bấm nhầm hả? 😢', 'Đố anh bắt được em 😜', 'Suy nghĩ lại đi mà...', 'Không bắt được đâu!', 'Nút Yes to thế kia cơ mà', 'Đồng ý đi, năn nỉ đó 🙏'];
+
+  // Tự tạo âm thanh bằng Web Audio, không cần file nhạc
+  let audio;
+  function tone(from, to, delay, length) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      const t = audio.currentTime + delay;
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(from, t);
+      osc.frequency.exponentialRampToValueAtTime(to, t + length);
+      gain.gain.setValueAtTime(0.25, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + length);
+    } catch (err) {}
+  }
+
+  // Một emoji bay từ dưới lên
+  function fly(list) {
+    const el = document.createElement('span');
+    el.className = 'fly';
+    el.textContent = list[Math.floor(Math.random() * list.length)];
+    el.style.left = Math.random() * 92 + 'vw';
+    el.style.bottom = '-40px';
+    el.style.fontSize = 16 + Math.random() * 28 + 'px';
+    el.style.animationDuration = 3 + Math.random() * 3 + 's';
+    el.addEventListener('animationend', () => el.remove());
+    document.body.appendChild(el);
+  }
+  setInterval(() => fly(['💗', '💕', '✨']), 600);
+
+  function runAway(e) {
+    e.preventDefault();
+    document.getElementById('face').textContent = faces[count % faces.length];
+    document.getElementById('msg').textContent = msgs[count % msgs.length];
+    count++;
+    tone(300, 900, 0, 0.25); // tiếng "boing"
+
+    // Yes to dần (có giới hạn để không tràn màn hình điện thoại)
+    size = Math.min(size * 1.25, Math.min(innerWidth / 4, 120));
+    yes.style.fontSize = size + 'px';
+    yes.style.padding = size * 0.6 + 'px ' + size * 1.2 + 'px';
+
+    // Đưa nút No ra ngoài body để định vị theo màn hình
+    if (no.parentNode !== document.body) document.body.appendChild(no);
+    no.style.position = 'fixed';
+
+    // Tìm vị trí mới, tránh đè lên nút Yes
+    const maxX = innerWidth - no.offsetWidth - 10;
+    const maxY = innerHeight - no.offsetHeight - 10;
+    const y = yes.getBoundingClientRect();
+    let left, top, tries = 0;
+    do {
+      left = 10 + Math.random() * (maxX - 10);
+      top = 10 + Math.random() * (maxY - 10);
+      tries++;
+    } while (tries < 50 &&
+             left < y.right && left + no.offsetWidth > y.left &&
+             top < y.bottom && top + no.offsetHeight > y.top);
+
+    no.style.left = left + 'px';
+    no.style.top = top + 'px';
+  }
+
+  // pointerdown chạy được cho cả chuột lẫn cảm ứng
+  no.addEventListener('pointerdown', runAway);
+  no.addEventListener('click', e => e.preventDefault());
+
+  yes.addEventListener('click', () => {
+    // giai điệu vui khi đồng ý
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, i * 0.15, 0.35));
+    document.getElementById('ask').style.display = 'none';
+    no.style.display = 'none';
+    document.getElementById('love').style.display = 'block';
+    for (let i = 0; i < 60; i++) setTimeout(() => fly(['🎉', '❤️', '💖', '🎊', '🌹']), i * 50);
+  });
+</script>
+</body>
+</html>
